@@ -1,0 +1,61 @@
+// ==============================================================================
+// POWER BI DAX MEASURES - AUTOMATED ENTERPRISE DASHBOARD
+// Purpose: Core measures for the automated reporting dashboard, replacing 
+//          manual Excel formulas. Includes Time Intelligence and KPI tracking.
+// ==============================================================================
+
+// 1. Core Financial Metrics
+Total Net Sales = SUM(CleanedData[NetSalesAmount])
+Total Gross Sales = SUM(CleanedData[GrossSalesAmount])
+Total Orders = DISTINCTCOUNT(CleanedData[TransactionID])
+
+// 2. Average Order Value (AOV)
+Average Order Value = 
+DIVIDE(
+    [Total Net Sales], 
+    [Total Orders], 
+    0
+)
+
+// 3. Time Intelligence: Year-to-Date (YTD) Sales
+Net Sales YTD = 
+TOTALYTD(
+    [Total Net Sales], 
+    'DateTable'[Date]
+)
+
+// 4. Time Intelligence: Year-over-Year (YoY) Growth
+Net Sales Previous Year = 
+CALCULATE(
+    [Total Net Sales], 
+    SAMEPERIODLASTYEAR('DateTable'[Date])
+)
+
+YoY Sales Growth % = 
+VAR SalesVariance = [Total Net Sales] - [Net Sales Previous Year]
+RETURN
+DIVIDE(
+    SalesVariance, 
+    [Net Sales Previous Year], 
+    0
+)
+
+// 5. Operational Efficiency: Rolling 30-Day Average Shipping Time
+Average Days to Ship (30-Day Rolling) = 
+CALCULATE(
+    AVERAGE(CleanedData[DaysToShip]),
+    DATESINPERIOD(
+        'DateTable'[Date], 
+        MAX('DateTable'[Date]), 
+        -30, 
+        DAY
+    )
+)
+
+// 6. Data Quality Check: Unshipped Orders Alert
+// Used for conditional formatting (Red if > 50 unshipped orders)
+Pending Orders Alert = 
+CALCULATE(
+    [Total Orders], 
+    CleanedData[OrderStatus] = "PENDING"
+)
